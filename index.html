@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05040d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MAZAB AR SHOOTING</title>
+<meta name="description" content="Multiplayer augmented reality laser tag in your browser. Create a room, invite friends and battle in the real world with your phone camera.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<script src="vendor/peerjs.min.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <video id="cam" playsinline muted></video>
+  <div id="ui">
+
+    <!-- Boot / loading -->
+    <section class="screen on" id="boot">
+      <svg class="logo" viewBox="0 0 360 200" role="img" aria-label="MAZAB AR SHOOTING"><use href="#logo"/></svg>
+      <div class="bar" role="progressbar" aria-label="Loading"><i id="bootBar"></i></div>
+      <div id="bootMsg">Starting…</div>
+      <noscript>MAZAB AR SHOOTING needs JavaScript.</noscript>
+    </section>
+
+    <!-- Main menu -->
+    <section class="screen" id="menu">
+      <div class="row" style="justify-content:space-between">
+        <button class="chip grow" data-go="profile" style="flex:0 1 auto"><i class="dot" id="mDot"></i><span id="mName">Guest</span><span class="lvl" id="mLvl">LV 1</span></button>
+        <button class="icon-btn" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+      <svg class="logo" viewBox="0 0 360 200" role="img" aria-label="MAZAB AR SHOOTING" style="margin-top:4vh"><use href="#logo"/></svg>
+      <div class="stack">
+        <button class="btn" data-go="modes" id="playBtn">Play</button>
+        <div class="menu-grid">
+          <button class="btn alt" data-act="createMenu">Create room</button>
+          <button class="btn alt" data-go="join">Join room</button>
+          <button class="btn ghost" data-go="modes">Game modes</button>
+          <button class="btn ghost" data-act="solo" data-mode="practice">Practice</button>
+          <button class="btn ghost" data-go="profile">Profile</button>
+          <button class="btn ghost" data-go="howto">How to play</button>
+        </div>
+        <div class="tag" id="verTag">REAL-WORLD AR LASER TAG</div>
+      </div>
+    </section>
+
+    <!-- Game modes -->
+    <section class="screen dim-bg" id="modes">
+      <div class="top"><button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Game modes</h2></div>
+      <div class="stack">
+        <button class="card" data-act="createMode" data-mode="ffa"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></span><span><b>Free for all</b><span>Everyone against everyone in the real world. Highest score wins.</span></span></button>
+        <button class="card" data-act="createMode" data-mode="tdm"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#ff3fd0" stroke-width="2"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M10 20c0-3 3-5 6-5s6 2 6 5"/></svg></span><span><b>Team deathmatch</b><span>Team Volt vs Team Blaze. Most eliminations wins.</span></span></button>
+        <button class="card" data-act="solo" data-mode="survival"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe03b" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M4 8l4 2M20 8l-4 2M12 2v6M6 20l3-5M18 20l-3-5"/></svg></span><span><b>Survival</b><span>Solo. Waves of attack drones that get tougher. Boss every 5th wave.</span></span></button>
+        <button class="card" data-act="createMenu"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#3cff8f" stroke-width="2"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Private room</b><span>Make a room with your own rules and invite friends with a code.</span></span></button>
+        <button class="card" data-act="solo" data-mode="practice"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span><span><b>Practice</b><span>60 seconds of aim training on holo targets and slow drones.</span></span></button>
+      </div>
+    </section>
+
+    <!-- Create room -->
+    <section class="screen dim-bg" id="create">
+      <div class="top"><button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Create room</h2></div>
+      <form class="stack" id="createForm">
+        <label class="f">Game mode<select id="cMode"><option value="ffa">Free for all</option><option value="tdm">Team deathmatch</option></select></label>
+        <label class="f">Match length<select id="cTime"><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select></label>
+        <label class="f">Score to win<select id="cScore"><option value="5">5 eliminations</option><option value="10">10 eliminations</option><option value="15" selected>15 eliminations</option><option value="25">25 eliminations</option><option value="50">50 eliminations</option></select></label>
+        <label class="f">Player health<select id="cHealth"><option value="60">60 (fast rounds)</option><option value="100" selected>100</option><option value="150">150</option><option value="200">200 (long fights)</option></select></label>
+        <label class="f">Respawn time<select id="cResp"><option value="3000">3 seconds</option><option value="5000" selected>5 seconds</option><option value="8000">8 seconds</option></select></label>
+        <label class="switch">Friendly fire (team mode)<input type="checkbox" id="cFF"></label>
+        <button class="btn" type="submit" id="createBtn">Create room</button>
+        <p class="note">Your phone hosts the room. Keep this screen open during the match: if the host leaves, the room closes.</p>
+      </form>
+    </section>
+
+    <!-- Join room -->
+    <section class="screen dim-bg" id="join">
+      <div class="top"><button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Join room</h2></div>
+      <form class="stack" id="joinForm">
+        <label class="f">Room code<input type="text" id="jCode" class="code-in" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" inputmode="text"></label>
+        <button class="btn alt" type="submit" id="joinBtn">Join</button>
+        <p class="note">Ask the room creator for the 6-character code, or open the invite link they shared.</p>
+      </form>
+    </section>
+
+    <!-- Lobby -->
+    <section class="screen dim-bg" id="lobby">
+      <div class="top"><button class="icon-btn" data-act="leaveRoom" aria-label="Leave room"><svg viewBox="0 0 24 24" fill="none" stroke="#ff3b5c" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg></button><h2 id="lTitle">Lobby</h2><span class="net" id="lNet"><i></i><span>OK</span></span></div>
+      <div class="stack">
+        <div class="panel code-box"><div class="note">ROOM CODE</div><div class="code" id="lCode">------</div>
+          <div class="row" style="margin-top:8px"><button class="btn small ghost" data-act="copyCode">Copy code</button><button class="btn small ghost" data-act="share">Share invite</button></div></div>
+        <div class="panel"><div class="note" id="lMode">Free for all · 5 min · 15 to win</div><button class="btn small ghost" id="lEdit" data-act="editRoom" style="margin-top:8px;width:100%">Change rules</button></div>
+        <h3>Your tag colour: wear a top in this colour</h3>
+        <div class="colors" id="lColors"></div>
+        <div id="lTeamWrap" hidden><h3>Your team</h3><div class="teams"><button class="btn small ghost" data-act="team" data-team="A">Team Volt</button><button class="btn small ghost" data-act="team" data-team="B">Team Blaze</button></div></div>
+        <h3 id="lCount">Players</h3>
+        <div class="players" id="lPlayers"></div>
+        <div class="panel" id="lCamPanel"><div class="note" id="lCamMsg">Check your camera and the player detector before the match.</div><button class="btn small ghost" data-act="prepCam" id="lCamBtn" style="width:100%;margin-top:8px">Enable camera and detector</button></div>
+        <button class="btn" data-act="ready" id="lReady">I'm ready</button>
+        <button class="btn alt" data-act="startMatch" id="lStart" hidden>Start match</button>
+      </div>
+    </section>
+
+    <!-- In-game HUD -->
+    <section class="screen" id="game">
+      <div class="vignette" id="vig"></div>
+      <div class="hud-top">
+        <button class="icon-btn pe" data-act="exitGame" aria-label="Exit"><svg viewBox="0 0 24 24" fill="none" stroke="#ff3b5c" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        <div class="hp" id="hpBox"><div class="hud-row"><span id="hpTxt">100</span><span class="timer" id="timer">5:00</span><span id="scoreTxt">0</span></div><div class="bar"><i id="hpBar" style="width:100%"></i></div><div class="hud-row"><span id="modeTxt">FFA</span><span class="net" id="gNet"><i></i><span>--</span></span></div></div>
+        <button class="icon-btn pe" data-act="recenter" aria-label="Re-centre aim"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      </div>
+      <div class="feed" id="feed"></div>
+      <div class="mini" id="mini"></div>
+      <div class="cross" id="cross"><svg viewBox="-32 -32 64 64" fill="none" stroke="#fff" stroke-width="2.5"><circle r="14" stroke-opacity="0.6"/><path d="M0 -26V-18M0 18V26M-26 0H-18M18 0H26"/><circle r="2" fill="#fff" stroke="none"/></svg></div>
+      <div class="target-label" id="tLabel"></div>
+      <div class="hitmark" id="hitmark"><svg viewBox="-23 -23 46 46" fill="none" stroke="#fff" stroke-width="3"><path d="M0 -22V-10M0 10V22M-22 0H-10M10 0H22"/></svg></div>
+      <div class="banner" id="banner"></div>
+      <div id="floats"></div>
+      <div class="hud-bottom">
+        <div class="pe"><div class="ammo"><span id="ammoNow">12</span><small>/ <span id="ammoMax">12</span></small><span class="rl" id="reloadTxt"></span></div><div class="weps" id="weps"></div></div>
+        <div class="fire-wrap pe"><button class="fire" id="fireBtn" aria-label="Fire">FIRE</button><button class="btn small ghost reload" data-act="reload">Reload</button></div>
+      </div>
+      <div class="overlay" id="countOv"><div><div class="note">MATCH STARTS IN</div><div class="big" id="countNum">3</div><p>Point your camera at the other players.</p></div></div>
+      <div class="overlay dead" id="deadOv"><div><div class="big" style="color:var(--red)">ELIMINATED</div><p id="deadBy"></p><p>Respawning in <b id="deadIn">5</b>s</p></div></div>
+      <div class="overlay" id="waitOv"><div><div class="big" style="font-size:30px">RECONNECTING</div><p>Trying to get back into the room…</p></div></div>
+    </section>
+
+    <!-- Results -->
+    <section class="screen dim-bg" id="results">
+      <div class="panel winner"><div class="note" id="rReason">MATCH OVER</div><div class="big" id="rWinner">VICTORY</div><div class="note" id="rDur"></div></div>
+      <h3>Your match</h3>
+      <div class="stats" id="rStats"></div>
+      <div class="reward" id="rReward" style="margin:12px 0"></div>
+      <div id="rRankWrap"><h3>Rankings</h3><div class="panel" style="padding:6px 10px"><table class="rank"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>K</th><th>D</th><th>Acc</th></tr></thead><tbody id="rRank"></tbody></table></div></div>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn" data-act="again" id="rAgain">Play again</button>
+        <button class="btn ghost" data-act="toLobby" id="rLobby">Return to lobby</button>
+        <button class="btn ghost" data-act="toMenu">Main menu</button>
+      </div>
+    </section>
+
+    <!-- Profile -->
+    <section class="screen dim-bg" id="profile">
+      <div class="top"><button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Profile</h2></div>
+      <div class="stack">
+        <label class="f">Player name<input type="text" id="pName" maxlength="16" autocomplete="nickname"></label>
+        <div class="panel"><div class="row"><span class="lvl" id="pLvl" style="font-size:18px">LEVEL 1</span><span class="note" id="pXp" style="text-align:right">0 XP</span></div><div class="xpbar"><i id="pXpBar"></i></div><div class="note" id="pId" style="margin-top:6px"></div></div>
+        <h3>Tag colour</h3><div class="colors" id="pColors"></div>
+        <h3>Statistics</h3><div class="stats" id="pStats"></div>
+        <h3>Weapons</h3><div class="wl" id="pWeps"></div>
+        <h3>Recent rewards</h3><div class="wl" id="pRewards"></div>
+        <h3>Backup</h3>
+        <p class="note">Progress is saved on this device. Copy a backup code to move it to another phone.</p>
+        <div class="row"><button class="btn small ghost" data-act="exportP">Copy backup code</button><button class="btn small ghost" data-act="importP">Restore from code</button></div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="screen dim-bg" id="settings">
+      <div class="top"><button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Settings</h2></div>
+      <div class="stack">
+        <label class="f">Graphics quality<select id="sQuality"><option value="auto">Auto (adapts to your phone)</option><option value="low">Low (older phones)</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label class="f">Music volume<input type="range" id="sMusic" min="0" max="1" step="0.05"></label>
+        <label class="f">Sound effects volume<input type="range" id="sSfx" min="0" max="1" step="0.05"></label>
+        <label class="f">Aim drag sensitivity<input type="range" id="sSens" min="0.3" max="2.5" step="0.1"></label>
+        <label class="switch">Vibration<input type="checkbox" id="sHaptics"></label>
+        <label class="switch">Reduce bright flashes<input type="checkbox" id="sSafe"></label>
+        <label class="switch">Invert vertical drag<input type="checkbox" id="sInvert"></label>
+        <label class="switch">Left-handed controls<input type="checkbox" id="sLeft"></label>
+        <h3>Device check</h3>
+        <div class="compat" id="compat"></div>
+        <p class="note" id="sVer"></p>
+      </div>
+    </section>
+
+    <!-- How to play -->
+    <section class="screen dim-bg" id="howto">
+      <div class="top"><button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe0ff" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><h2>How to play</h2></div>
+      <div class="steps">
+        <div class="step"><b>1</b><p><strong>Wear your colour.</strong> Each player picks a tag colour in the lobby and wears a top (or holds a card) in that colour. The camera reads it to know who you hit.</p></div>
+        <div class="step"><b>2</b><p><strong>Create or join a room.</strong> One phone creates the room and shares the 6-letter code. Everyone else taps Join and types it.</p></div>
+        <div class="step"><b>3</b><p><strong>Hold the phone up and aim.</strong> The camera is your scope. Move the phone to aim, or drag on the screen for fine aim. The crosshair turns red when a player is in your sights.</p></div>
+        <div class="step"><b>4</b><p><strong>Fire.</strong> Tap or hold FIRE. Upper-body hits count; aim at the head for bonus damage. Reload when the counter hits zero.</p></div>
+        <div class="step"><b>5</b><p><strong>Stay safe.</strong> Play in an open, clear space. Watch where you walk, never play near roads, stairs or water, and don't aim at people who aren't playing.</p></div>
+        <div class="step"><b>6</b><p><strong>Solo.</strong> Survival and Practice put attack drones and targets into your room through the camera. No other players needed.</p></div>
+      </div>
+      <h3>Desktop controls</h3>
+      <p>Click the game to lock the mouse, move to aim, click or Space to fire, R to reload, 1 to 6 to switch weapons, C to re-centre, Esc to release the mouse.</p>
+    </section>
+
+    <div id="toasts" aria-live="polite"></div>
+    <div id="modal" role="dialog" aria-modal="true"><div class="panel" id="modalBody"></div></div>
+  </div>
+
+  <div id="rotate"><div><svg viewBox="0 0 60 100" fill="none" stroke="#2fe0ff" stroke-width="4"><rect x="5" y="5" width="50" height="90" rx="8"/><circle cx="30" cy="82" r="4"/></svg><h2>Turn your phone upright</h2><p>MAZAB AR SHOOTING is played in portrait.</p></div></div>
+</div>
+
+<!-- Logo artwork (reused on several screens) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2fe0ff"/><stop offset="0.5" stop-color="#9f7bff"/><stop offset="1" stop-color="#ff3fd0"/></linearGradient>
+    <linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fe9ff"/></linearGradient>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <g id="logo">
+      <g transform="translate(180 62)" filter="url(#glow)">
+        <path d="M0 -50 L43 -25 L43 25 L0 50 L-43 25 L-43 -25 Z" fill="#0a0d24" stroke="url(#lg1)" stroke-width="4"/>
+        <circle r="22" fill="none" stroke="#2fe0ff" stroke-width="3"/>
+        <path d="M0 -36 V-12 M0 12 V36 M-36 0 H-12 M12 0 H36" stroke="#ff3fd0" stroke-width="4" stroke-linecap="square"/>
+        <circle r="5" fill="#ffe03b"/>
+      </g>
+      <text x="180" y="160" text-anchor="middle" font-family="Orbitron, sans-serif" font-weight="900" font-size="54" letter-spacing="6" fill="url(#lg2)" stroke="url(#lg1)" stroke-width="1.5" filter="url(#glow)">MAZAB</text>
+      <path d="M40 178 H112 M248 178 H320" stroke="url(#lg1)" stroke-width="3"/>
+      <text x="180" y="185" text-anchor="middle" font-family="Orbitron, sans-serif" font-weight="700" font-size="17" letter-spacing="5" fill="#ffe03b">AR SHOOTING</text>
+    </g>
+  </defs>
+</svg>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

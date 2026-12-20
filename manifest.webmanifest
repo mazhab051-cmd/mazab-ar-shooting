@@ -1,0 +1,1 @@
+{ "name": "MAZAB AR SHOOTING", "short_name": "MAZAB AR", "start_url": "./", "display": "fullscreen", "orientation": "portrait", "background_color": "#05040d", "theme_color": "#05040d", "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
